@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+<title>Finanças do casal</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --card: #ffffff; --text: #1a1a1a; --muted: #666; --line: rgba(0,0,0,.09);
+    --a: #257de0; --b: #f47230; --ok: #0a8a23; --warn: #b26b00; --soft: rgba(0,0,0,.05);
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #191919; --card: #232323; --text: #efefef; --muted: #9c9c9c; --line: rgba(255,255,255,.1);
+      --a: #338ced; --b: #e76624; --ok: #2fbf4a; --warn: #f2a600; --soft: rgba(255,255,255,.07); }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg);
+    color: var(--text); font-size: 16px; line-height: 1.5; padding-bottom: env(safe-area-inset-bottom); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .topo { padding: 10px 16px 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 640px; margin: 0 auto; }
+  .topo h1 { font-size: 17px; font-weight: 600; margin: 0; }
+  .mes { display: flex; align-items: center; gap: 4px; }
+  .mes span { min-width: 120px; text-align: center; font-weight: 500; text-transform: capitalize; }
+  .abas { display: flex; gap: 6px; padding: 4px 16px 10px; max-width: 640px; margin: 0 auto; }
+  .abas button { flex: 1; border-radius: 99px; padding: 7px 8px; font-size: 14px; background: transparent; }
+  .abas button[aria-selected=true] { background: var(--text); color: var(--bg); border-color: transparent; }
+  main { max-width: 640px; margin: 0 auto; padding: 12px 16px 40px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 0 2px; display: flex; justify-content: space-between; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--soft); color: var(--text);
+    border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+  button.primario { background: var(--text); color: var(--bg); border-color: transparent; }
+  button.icone { padding: 4px 10px; background: transparent; }
+  input, select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; width: 100%; min-width: 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .metric { background: var(--soft); border-radius: 10px; padding: 10px 12px; }
+  .metric .l { font-size: 13px; color: var(--muted); }
+  .metric .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .metric .s { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .destaque { text-align: center; padding: 12px; border-radius: 10px; background: var(--soft); margin-top: 10px; }
+  .destaque .v { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .destaque .l { font-size: 13px; color: var(--muted); }
+  .neg { color: #d33; }
+  .bar { display: flex; height: 24px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 4px 0 12px; }
+  .bar div { display: flex; align-items: center; padding-left: 8px; color: #fff; font-size: 12px; white-space: nowrap; min-width: 0; overflow: hidden; }
+  .sq { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; flex: none; }
+  .aviso { border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 12px; background: var(--soft); }
+  .aviso.ok { color: var(--ok); } .aviso.warn { color: var(--warn); }
+  .linha { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .linha:last-child { border-bottom: none; }
+  .linha .nome { flex: 1; min-width: 0; cursor: pointer; }
+  .linha .nome small { display: block; color: var(--muted); font-size: 12px; }
+  .linha .valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .linha.pago .nome, .linha.pago .valor { color: var(--muted); text-decoration: line-through; }
+  .linha input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(--ok); }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; color: #fff; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chips span { font-size: 13px; background: var(--soft); border-radius: 99px; padding: 4px 10px; font-variant-numeric: tabular-nums; }
+  form { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+  form .acoes { display: flex; gap: 8px; }
+  form .acoes button { flex: 1; }
+  .progress { height: 8px; background: var(--soft); border-radius: 99px; overflow: hidden; margin: 4px 0 10px; }
+  .progress div { height: 100%; background: var(--ok); }
+  .status { font-size: 12px; color: var(--muted); text-align: center; margin: 0 0 12px; }
+  .vazio { text-align: center; padding: 20px 8px; }
+  .vazio p { color: var(--muted); }
+  .vazio button { display: block; width: 100%; margin-top: 8px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .tela-login { max-width: 360px; margin: 18vh auto; text-align: center; padding: 0 16px; }
+  .erro { color: #d33; font-size: 13px; margin: 0; }
+  .erro:empty { display: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topo">
+    <h1>Finanças</h1>
+    <div class="mes">
+      <button class="icone" id="mesAnt" aria-label="Mês anterior">‹</button>
+      <span id="mesLabel"></span>
+      <button class="icone" id="mesProx" aria-label="Próximo mês">›</button>
+    </div>
+  </div>
+  <nav class="abas" role="tablist" id="abas">
+    <button role="tab" data-aba="casal">Casal</button>
+    <button role="tab" data-aba="a" id="abaBtnA"></button>
+    <button role="tab" data-aba="b" id="abaBtnB"></button>
+  </nav>
+</header>
+
+<div class="tela-login" id="telaLogin" hidden>
+  <h2 style="justify-content:center">Entre para ver as contas</h2>
+  <p class="muted">Só os e-mails liberados no Firebase conseguem ver e editar.</p>
+  <button class="primario" id="btnLogin" style="width:100%">Entrar com Google</button>
+  <p class="erro" id="erroLogin"></p>
+</div>
+
+<main id="app" hidden>
+  <p class="status" id="status"></p>
+
+  <div id="vazio" class="vazio" hidden>
+    <h2 style="justify-content:center">Este mês ainda não tem dados</h2>
+    <p id="vazioTxt">Como vocês querem começar?</p>
+    <button class="primario" id="btnCopiar">Copiar do mês anterior</button>
+    <button id="btnPlano">Usar o plano que montamos</button>
+    <button id="btnVazio">Começar vazio</button>
+  </div>
+
+  <!-- ===== Aba do casal ===== -->
+  <div id="abaCasal" hidden>
+    <section>
+      <h2>Resumo do mês</h2>
+      <div class="bar" id="barRenda"></div>
+      <div class="grid2" id="metricas"></div>
+      <div id="ajuste"></div>
+    </section>
+
+    <section>
+      <h2><span>Contas do casal</span><span id="contasTotal" style="font-weight:500"></span></h2>
+      <div class="muted" style="font-size:13px" id="pagoTxt"></div>
+      <div class="progress"><div id="pagoBar" style="width:0"></div></div>
+      <div id="listaContas"></div>
+      <form id="formConta" autocomplete="off">
+        <input name="nome" placeholder="Nome da conta (ex.: Luz)">
+        <div class="grid2">
+          <input name="valor" placeholder="Valor (ex.: 120,50)" inputmode="decimal">
+          <select name="quem" id="selQuemConta"></select>
+        </div>
+        <p class="erro"></p>
+        <div class="acoes">
+          <button type="button" data-cancel hidden>Cancelar</button>
+          <button type="button" data-del hidden>Excluir</button>
+          <button class="primario" type="submit" data-ok>Adicionar conta</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <h2><span>Dinheiro recebido</span><span id="rendaTotal" style="font-weight:500"></span></h2>
+      <div id="listaRendas"></div>
+      <form id="formRenda" autocomplete="off">
+        <input name="nome" placeholder="Descrição (ex.: Salário, VA)">
+        <div class="grid2">
+          <input name="valor" placeholder="Valor (ex.: 1940)" inputmode="decimal">
+          <select name="quem" id="selQuemRenda"></select>
+        </div>
+        <p class="erro"></p>
+        <div class="acoes">
+          <button type="button" data-cancel hidden>Cancelar</button>
+          <button type="button" data-del hidden>Excluir</button>
+          <button class="primario" type="submit" data-ok>Adicionar entrada</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- ===== Aba individual ===== -->
+  <div id="abaPessoa" hidden>
+    <section>
+      <h2 id="pResumoTitulo"></h2>
+      <div class="grid2" id="pMetricas"></div>
+      <div class="destaque">
+        <div class="l">Livre no fim do mês</div>
+        <div class="v" id="pLivre"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span>Gastos fixos</span><span id="pFixosTotal" style="font-weight:500"></span></h2>
+      <div id="pListaFixos"></div>
+      <form id="formFixo" autocomplete="off">
+        <input name="nome" placeholder="Ex.: academia, celular, faculdade">
+        <input name="valor" placeholder="Valor (ex.: 89,90)" inputmode="decimal">
+        <p class="erro"></p>
+        <div class="acoes">
+          <button type="button" data-cancel hidden>Cancelar</button>
+          <button type="button" data-del hidden>Excluir</button>
+          <button class="primario" type="submit" data-ok>Adicionar fixo</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <h2><span>Gastos pessoais</span><span id="pGastosTotal" style="font-weight:500"></span></h2>
+      <div class="chips" id="pCartoes" style="margin:0 0 4px"></div>
+      <div id="pListaGastos"></div>
+      <form id="formGasto" autocomplete="off">
+        <input name="nome" placeholder="O que foi (ex.: roupa, lanche)">
+        <div class="grid2">
+          <input name="valor" placeholder="Valor" inputmode="decimal">
+          <select name="cartao" id="selCartao"></select>
+        </div>
+        <input name="data" type="date" aria-label="Data">
+        <p class="erro"></p>
+        <div class="acoes">
+          <button type="button" data-cancel hidden>Cancelar</button>
+          <button type="button" data-del hidden>Excluir</button>
+          <button class="primario" type="submit" data-ok>Adicionar gasto</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <p class="status"><button class="icone" id="btnSair" hidden>Sair</button></p>
+</main>
+
+<script src="config.js"></script>
+<script type="module">
+const C = window.APP_CONFIG || {};
+const P = { a: (C.pessoas && C.pessoas.a) || "Eu", b: (C.pessoas && C.pessoas.b) || "Minha esposa" };
+const PIX = "Pix / dinheiro";
+const CARTOES = {
+  a: [...((C.cartoes && C.cartoes.a) || []), PIX],
+  b: [...((C.cartoes && C.cartoes.b) || []), PIX]
+};
+const COR = { a: "var(--a)", b: "var(--b)", prop: "var(--muted)" };
+const QUEM_CONTA = { a: P.a, b: P.b, prop: "Dividido (proporcional)" };
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const pct = n => (n * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+const $ = id => document.getElementById(id);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const soma = arr => arr.reduce((t, x) => t + (x.valor || 0), 0);
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === "style") e.style.cssText = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "text") e.textContent = v;
+    else if (k === "checked") e.checked = true;
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+
+function parseValor(s) {
+  s = String(s).trim().replace(/[R$\s]/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const n = parseFloat(s);
+  return s !== "" && isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN;
+}
+function chaveMes(d = new Date()) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function somaMes(k, delta) {
+  let [y, m] = k.split("-").map(Number);
+  m += delta;
+  while (m < 1) { m += 12; y--; }
+  while (m > 12) { m -= 12; y++; }
+  return y + "-" + String(m).padStart(2, "0");
+}
+function nomeMes(k) { const [y, m] = k.split("-").map(Number); return MESES[m - 1] + " " + y; }
+function hoje() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function dataCurta(s) { if (!s) return ""; const [, m, d] = s.split("-"); return d + "/" + m; }
+
+const PLANO = {
+  rendas: [
+    { quem: "a", nome: "Salário", valor: 1940 },
+    { quem: "a", nome: "Vale-alimentação (só mercado)", valor: 840 },
+    { quem: "a", nome: "Auxílio home office", valor: 240 },
+    { quem: "b", nome: "Salário", valor: 2900 },
+    { quem: "b", nome: "Alimentação (dinheiro)", valor: 800 }
+  ],
+  contas: [
+    { quem: "b", nome: "Aluguel", valor: 850 },
+    { quem: "a", nome: "Financiamento", valor: 650 },
+    { quem: "a", nome: "Luz", valor: 100 },
+    { quem: "a", nome: "Água", valor: 60 },
+    { quem: "a", nome: "Internet", valor: 100 },
+    { quem: "a", nome: "Mercado (VA)", valor: 840 },
+    { quem: "b", nome: "Mercado (restante)", valor: 260 },
+    { quem: "b", nome: "Lazer a dois", valor: 600 },
+    { quem: "b", nome: "Viagem", valor: 300 },
+    { quem: "a", nome: "Reserva de emergência", valor: 120 },
+    { quem: "b", nome: "Reserva de emergência", valor: 280 }
+  ]
+};
+
+function normalizar(d) {
+  const p = (d && d.pessoal) || {};
+  const pess = k => ({ fixos: (p[k] && p[k].fixos) || [], gastos: (p[k] && p[k].gastos) || [] });
+  return { rendas: (d && d.rendas) || [], contas: (d && d.contas) || [], pessoal: { a: pess("a"), b: pess("b") } };
+}
+
+// ---------- Armazenamento (Firebase em tempo real, ou local) ----------
+async function criarStore() {
+  if (C.firebase && C.firebase.apiKey) {
+    const V = "10.12.2", base = `https://www.gstatic.com/firebasejs/${V}/`;
+    const [{ initializeApp }, fa, fs] = await Promise.all([
+      import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")
+    ]);
+    const app = initializeApp(C.firebase);
+    const auth = fa.getAuth(app);
+    const db = fs.getFirestore(app);
+    fa.getRedirectResult(auth).catch(() => {});
+    const ref = k => fs.doc(db, "meses", k);
+    return {
+      online: true,
+      onAuth: cb => fa.onAuthStateChanged(auth, cb),
+      async login() {
+        const p = new fa.GoogleAuthProvider();
+        try { await fa.signInWithPopup(auth, p); }
+        catch (e) {
+          if (/popup|operation-not-supported/.test(e.code || "")) await fa.signInWithRedirect(auth, p);
+          else throw e;
+        }
+      },
+      logout: () => fa.signOut(auth),
+      ouvir: (k, cb, err) => fs.onSnapshot(ref(k), { includeMetadataChanges: true },
+        s => cb(s.exists() ? s.data() : null, s.metadata.hasPendingWrites), err),
+      ler: async k => { const s = await fs.getDoc(ref(k)); return s.exists() ? s.data() : null; },
+      salvar: (k, d) => fs.setDoc(ref(k), { ...d, atualizado: fs.serverTimestamp() })
+    };
+  }
+  const get = k => { try { return JSON.parse(localStorage.getItem("fc:" + k) || "null"); } catch { return null; } };
+  let ouvinte = null;
+  return {
+    online: false,
+    onAuth: cb => { cb({ local: true }); return () => {}; },
+    login() {}, logout() {},
+    ouvir(k, cb) {
+      const f = () => cb(get(k), false);
+      ouvinte = { k, f }; f();
+      const h = e => { if (e.key === "fc:" + k) f(); };
+      addEventListener("storage", h);
+      return () => { removeEventListener("storage", h); ouvinte = null; };
+    },
+    ler: async k => get(k),
+    async salvar(k, d) {
+      localStorage.setItem("fc:" + k, JSON.stringify(d));
+      if (ouvinte && ouvinte.k === k) ouvinte.f();
+    }
+  };
+}
+
+// ---------- Estado ----------
+let store, mes = chaveMes(), state, pararOuvir = null;
+let aba = (() => { try { return localStorage.getItem("fc:aba") || "casal"; } catch { return "casal"; } })();
+const forms = {};
+
+function salvar() {
+  render();
+  setStatus("Salvando…");
+  store.salvar(mes, state).catch(e => setStatus("Erro ao salvar: " + (e.message || e)));
+}
+function setStatus(t) { $("status").textContent = t; }
+
+function abrirMes() {
+  $("mesLabel").textContent = nomeMes(mes);
+  if (pararOuvir) pararOuvir();
+  state = undefined;
+  Object.values(forms).forEach(f => f.sair());
+  $("vazioTxt").textContent = "Como vocês querem começar?";
+  render();
+  pararOuvir = store.ouvir(mes, (dados, pendente) => {
+    state = dados ? normalizar(dados) : null;
+    setStatus(store.online
+      ? (pendente ? "Salvando…" : "Sincronizado em tempo real")
+      : "Modo local: os dados ficam só neste aparelho");
+    render();
+  }, e => setStatus("Sem acesso aos dados: " + (e.code || e.message)));
+}
+
+function trocarAba(nova) {
+  aba = nova;
+  try { localStorage.setItem("fc:aba", aba); } catch {}
+  Object.values(forms).forEach(f => f.sair());
+  render();
+  scrollTo(0, 0);
+}
+
+// ---------- Cálculos ----------
+function calcular(s) {
+  const renda = { a: 0, b: 0 }, paga = { a: 0, b: 0 };
+  s.rendas.forEach(r => { renda[r.quem] += r.valor; });
+  const total = renda.a + renda.b;
+  const share = total ? renda.a / total : 0.5;
+  let contas = 0, pago = 0;
+  s.contas.forEach(c => {
+    contas += c.valor;
+    if (c.pago) pago += c.valor;
+    if (c.quem === "prop") { paga.a += c.valor * share; paga.b += c.valor * (1 - share); }
+    else paga[c.quem] += c.valor;
+  });
+  const justo = { a: contas * share, b: contas * (1 - share) };
+  const pessoal = {};
+  for (const k of ["a", "b"]) {
+    const fixos = soma(s.pessoal[k].fixos), gastos = soma(s.pessoal[k].gastos);
+    pessoal[k] = { fixos, gastos, livre: renda[k] - paga[k] - fixos - gastos };
+  }
+  return { renda, total, share, paga, contas, pago, justo, pessoal, sobra: { a: renda.a - paga.a, b: renda.b - paga.b } };
+}
+
+// ---------- Interface ----------
+function render() {
+  document.querySelectorAll("#abas button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.aba === aba)));
+  const carregando = state === undefined;
+  $("vazio").hidden = carregando || state !== null;
+  $("abaCasal").hidden = carregando || !state || aba !== "casal";
+  $("abaPessoa").hidden = carregando || !state || aba === "casal";
+  if (!state) return;
+  const r = calcular(state);
+  if (aba === "casal") renderCasal(r); else renderPessoa(r, aba);
+}
+
+function metric(cor, titulo, ...linhas) {
+  return el("div", { class: "metric" },
+    el("div", { class: "l" }, cor ? el("span", { class: "sq", style: `background:${cor}` }) : null, titulo), ...linhas);
+}
+
+function linhaVazia(t) { return el("p", { class: "muted", text: t }); }
+
+function renderCasal(r) {
+  const bar = $("barRenda"); bar.replaceChildren();
+  if (r.total > 0) bar.append(
+    el("div", { style: `flex:${r.renda.a || 0.0001};background:var(--a)`, text: `${P.a} ${pct(r.share)}` }),
+    el("div", { style: `flex:${r.renda.b || 0.0001};background:var(--b)`, text: `${P.b} ${pct(1 - r.share)}` })
+  );
+
+  $("metricas").replaceChildren(...["a", "b"].map(k => metric(COR[k], P[k],
+    el("div", { class: "s", text: "Recebe " + brl.format(r.renda[k]) }),
+    el("div", { class: "v", text: brl.format(r.paga[k]) }),
+    el("div", { class: "s", text: "no casal · sobra " + brl.format(r.sobra[k]) })
+  )));
+
+  const aj = $("ajuste"); aj.replaceChildren();
+  const diff = r.paga.a - r.justo.a;
+  if (r.total > 0 && r.contas > 0) {
+    if (Math.abs(diff) < 1) aj.append(el("div", { class: "aviso ok", text: "Divisão justa: cada um paga a sua parte proporcional à renda." }));
+    else {
+      const deve = diff < 0 ? "a" : "b", recebe = diff < 0 ? "b" : "a";
+      aj.append(el("div", { class: "aviso warn",
+        text: `Para ficar proporcional, ${P[deve]} deve passar ${brl.format(Math.abs(diff))} para ${P[recebe]} (ou assumir uma conta nesse valor).` }));
+    }
+  }
+
+  $("contasTotal").textContent = brl.format(r.contas);
+  $("pagoTxt").textContent = `Já pago: ${brl.format(r.pago)} de ${brl.format(r.contas)}`;
+  $("pagoBar").style.width = (r.contas ? (r.pago / r.contas) * 100 : 0) + "%";
+
+  const lc = $("listaContas"); lc.replaceChildren();
+  state.contas.forEach(c => lc.append(el("div", { class: "linha" + (c.pago ? " pago" : "") },
+    el("input", { type: "checkbox", "aria-label": "Pago", checked: !!c.pago, onchange: e => { c.pago = e.target.checked; salvar(); } }),
+    el("div", { class: "nome", onclick: () => forms.conta.editar(c) }, c.nome),
+    el("span", { class: "pill", style: `background:${COR[c.quem]}`, text: c.quem === "prop" ? "Dividido" : P[c.quem] }),
+    el("div", { class: "valor", text: brl.format(c.valor) })
+  )));
+  if (!state.contas.length) lc.append(linhaVazia("Nenhuma conta ainda."));
+
+  $("rendaTotal").textContent = brl.format(r.total);
+  const lr = $("listaRendas"); lr.replaceChildren();
+  for (const k of ["a", "b"]) state.rendas.filter(x => x.quem === k).forEach(x => lr.append(el("div", { class: "linha" },
+    el("span", { class: "sq", style: `background:${COR[k]}` }),
+    el("div", { class: "nome", onclick: () => forms.renda.editar(x) }, x.nome, el("small", { text: P[k] })),
+    el("div", { class: "valor", text: brl.format(x.valor) })
+  )));
+  if (!state.rendas.length) lr.append(linhaVazia("Nenhuma entrada ainda."));
+}
+
+function renderPessoa(r, k) {
+  const ps = state.pessoal[k], pr = r.pessoal[k];
+  $("pResumoTitulo").replaceChildren(el("span", {}, el("span", { class: "sq", style: `background:${COR[k]}` }), "Resumo de " + P[k]));
+  $("pMetricas").replaceChildren(
+    metric(null, "Recebe", el("div", { class: "v", text: brl.format(r.renda[k]) })),
+    metric(null, "Parte nas contas do casal", el("div", { class: "v", text: brl.format(r.paga[k]) })),
+    metric(null, "Gastos fixos", el("div", { class: "v", text: brl.format(pr.fixos) })),
+    metric(null, "Gastos pessoais", el("div", { class: "v", text: brl.format(pr.gastos) }))
+  );
+  $("pLivre").textContent = brl.format(pr.livre);
+  $("pLivre").classList.toggle("neg", pr.livre < 0);
+
+  $("pFixosTotal").textContent = brl.format(pr.fixos);
+  const lf = $("pListaFixos"); lf.replaceChildren();
+  ps.fixos.forEach(f => lf.append(el("div", { class: "linha" + (f.pago ? " pago" : "") },
+    el("input", { type: "checkbox", "aria-label": "Pago", checked: !!f.pago, onchange: e => { f.pago = e.target.checked; salvar(); } }),
+    el("div", { class: "nome", onclick: () => forms.fixo.editar(f) }, f.nome),
+    el("div", { class: "valor", text: brl.format(f.valor) })
+  )));
+  if (!ps.fixos.length) lf.append(linhaVazia("Nenhum gasto fixo ainda."));
+
+  $("pGastosTotal").textContent = brl.format(pr.gastos);
+  const cartoes = [...CARTOES[k]];
+  ps.gastos.forEach(g => { if (!cartoes.includes(g.cartao)) cartoes.push(g.cartao); });
+  $("pCartoes").replaceChildren(...cartoes.map(c => {
+    const t = soma(ps.gastos.filter(g => g.cartao === c));
+    return t ? el("span", { text: `${c}: ${brl.format(t)}` }) : null;
+  }).filter(Boolean));
+
+  const sel = $("selCartao"), atual = sel.value;
+  sel.replaceChildren(...cartoes.map(c => el("option", { value: c, text: c })));
+  if (cartoes.includes(atual)) sel.value = atual;
+
+  const lg = $("pListaGastos"); lg.replaceChildren();
+  for (const c of cartoes) {
+    const itens = ps.gastos.filter(g => g.cartao === c).sort((x, y) => (y.data || "").localeCompare(x.data || ""));
+    if (!itens.length) continue;
+    lg.append(el("h3", {}, el("span", { text: c }), el("span", { text: brl.format(soma(itens)) })));
+    itens.forEach(g => lg.append(el("div", { class: "linha" },
+      el("div", { class: "nome", onclick: () => forms.gasto.editar(g) }, g.nome, el("small", { text: dataCurta(g.data) })),
+      el("div", { class: "valor", text: brl.format(g.valor) })
+    )));
+  }
+  if (!ps.gastos.length) lg.append(linhaVazia("Nenhum gasto pessoal ainda."));
+}
+
+// ---------- Formulários ----------
+function criarForm({ id, textoAdd, campos, lista, novo, padrao }) {
+  const f = $(id), erro = f.querySelector(".erro"), ok = f.querySelector("[data-ok]");
+  const cancel = f.querySelector("[data-cancel]"), del = f.querySelector("[data-del]");
+  let editId = null;
+  const sair = () => {
+    editId = null; f.reset(); erro.textContent = ""; ok.textContent = textoAdd; cancel.hidden = del.hidden = true;
+    if (padrao) padrao(f);
+  };
+  f.addEventListener("submit", e => {
+    e.preventDefault();
+    const vals = { nome: f.nome.value.trim(), valor: parseValor(f.valor.value) };
+    for (const c of campos) vals[c] = f[c].value;
+    if (!vals.nome) { erro.textContent = "Escreva um nome."; return; }
+    if (isNaN(vals.valor)) { erro.textContent = "Digite um valor válido, ex.: 120,50"; return; }
+    const arr = lista(), atual = editId && arr.find(x => x.id === editId);
+    if (atual) Object.assign(atual, vals);
+    else arr.push({ id: uid(), ...novo(vals) });
+    sair(); salvar();
+  });
+  f.addEventListener("input", () => { erro.textContent = ""; });
+  cancel.onclick = sair;
+  del.onclick = () => {
+    const arr = lista(), i = arr.findIndex(x => x.id === editId);
+    if (i >= 0) arr.splice(i, 1);
+    sair(); salvar();
+  };
+  sair();
+  return {
+    sair,
+    editar(item) {
+      if (!item.id) item.id = uid();
+      editId = item.id;
+      f.nome.value = item.nome;
+      f.valor.value = String(item.valor).replace(".", ",");
+      for (const c of campos) if (item[c] != null) f[c].value = item[c];
+      erro.textContent = ""; ok.textContent = "Salvar"; cancel.hidden = del.hidden = false;
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+}
+
+function preencherSelects() {
+  for (const [id, opts] of [["selQuemConta", QUEM_CONTA], ["selQuemRenda", { a: P.a, b: P.b }]])
+    $(id).replaceChildren(...Object.entries(opts).map(([v, t]) => el("option", { value: v, text: t })));
+}
+
+function iniciarMes(d) {
+  const limpa = (arr, pago) => (arr || []).map(x => ({ ...x, id: uid(), ...(pago ? { pago: false } : {}) }));
+  const n = normalizar(d);
+  state = {
+    rendas: limpa(n.rendas),
+    contas: limpa(n.contas, true),
+    pessoal: {
+      a: { fixos: limpa(n.pessoal.a.fixos, true), gastos: [] },
+      b: { fixos: limpa(n.pessoal.b.fixos, true), gastos: [] }
+    }
+  };
+  salvar();
+}
+
+// ---------- Início ----------
+async function main() {
+  $("abaBtnA").textContent = P.a;
+  $("abaBtnB").textContent = P.b;
+  document.querySelectorAll("#abas button").forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
+  preencherSelects();
+
+  forms.conta = criarForm({ id: "formConta", textoAdd: "Adicionar conta", campos: ["quem"],
+    lista: () => state.contas, novo: v => ({ ...v, pago: false }) });
+  forms.renda = criarForm({ id: "formRenda", textoAdd: "Adicionar entrada", campos: ["quem"],
+    lista: () => state.rendas, novo: v => v });
+  forms.fixo = criarForm({ id: "formFixo", textoAdd: "Adicionar fixo", campos: [],
+    lista: () => state.pessoal[aba].fixos, novo: v => ({ ...v, pago: false }) });
+  forms.gasto = criarForm({ id: "formGasto", textoAdd: "Adicionar gasto", campos: ["cartao", "data"],
+    lista: () => state.pessoal[aba].gastos, novo: v => ({ ...v, data: v.data || hoje() }),
+    padrao: f => { f.data.value = mes === chaveMes() ? hoje() : mes + "-01"; } });
+
+  $("mesAnt").onclick = () => { mes = somaMes(mes, -1); abrirMes(); };
+  $("mesProx").onclick = () => { mes = somaMes(mes, 1); abrirMes(); };
+  $("btnPlano").onclick = () => iniciarMes(PLANO);
+  $("btnVazio").onclick = () => iniciarMes({});
+  $("btnCopiar").onclick = async () => {
+    const ant = await store.ler(somaMes(mes, -1));
+    if (!ant) { $("vazioTxt").textContent = "O mês anterior está vazio. Escolha outra opção."; return; }
+    iniciarMes(ant);
+  };
+  $("mesLabel").textContent = nomeMes(mes);
+  render();
+
+  try { store = await criarStore(); }
+  catch (e) { $("app").hidden = false; setStatus("Não consegui carregar o Firebase: " + e.message); return; }
+
+  $("btnLogin").onclick = () => store.login().catch(e => { $("erroLogin").textContent = e.message; });
+  $("btnSair").hidden = !store.online;
+  $("btnSair").onclick = () => store.logout();
+
+  store.onAuth(user => {
+    $("telaLogin").hidden = !!user;
+    $("app").hidden = !user;
+    if (user) abrirMes();
+    else if (pararOuvir) { pararOuvir(); pararOuvir = null; }
+  });
+}
+
+main();
+</script>
+</body>
+</html>

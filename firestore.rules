@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Troque pelos dois e-mails do Google de vocês.
+    function doCasal() {
+      return request.auth != null
+        && request.auth.token.email in ['seu-email@gmail.com', 'email-da-esposa@gmail.com'];
+    }
+    match /meses/{mes} {
+      allow read, write: if doCasal();
+    }
+  }
+}
