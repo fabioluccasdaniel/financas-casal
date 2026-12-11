@@ -2,7 +2,7 @@
 window.APP_CONFIG = {
   // Nomes que aparecem na tela e nas abas
   pessoas: {
-    a: "Eu",
+    a: "Fábio",
     b: "Heloisa"
   },
 

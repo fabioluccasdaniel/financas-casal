@@ -61,6 +61,7 @@
   .pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; color: #fff; white-space: nowrap; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .chips span { font-size: 13px; background: var(--soft); border-radius: 99px; padding: 4px 10px; font-variant-numeric: tabular-nums; }
+  button.add { width: 100%; margin-top: 10px; background: transparent; border-style: dashed; color: var(--muted); }
   form { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
   form .acoes { display: flex; gap: 8px; }
   form .acoes button { flex: 1; }
@@ -127,7 +128,8 @@
       <div class="muted" style="font-size:13px" id="pagoTxt"></div>
       <div class="progress"><div id="pagoBar" style="width:0"></div></div>
       <div id="listaContas"></div>
-      <form id="formConta" autocomplete="off">
+      <button type="button" class="add" data-add="formConta">+ Adicionar conta</button>
+      <form id="formConta" autocomplete="off" hidden>
         <input name="nome" placeholder="Nome da conta (ex.: Luz)">
         <div class="grid2">
           <input name="valor" placeholder="Valor (ex.: 120,50)" inputmode="decimal">
@@ -135,7 +137,7 @@
         </div>
         <p class="erro"></p>
         <div class="acoes">
-          <button type="button" data-cancel hidden>Cancelar</button>
+          <button type="button" data-cancel>Cancelar</button>
           <button type="button" data-del hidden>Excluir</button>
           <button class="primario" type="submit" data-ok>Adicionar conta</button>
         </div>
@@ -145,7 +147,8 @@
     <section>
       <h2><span>Dinheiro recebido</span><span id="rendaTotal" style="font-weight:500"></span></h2>
       <div id="listaRendas"></div>
-      <form id="formRenda" autocomplete="off">
+      <button type="button" class="add" data-add="formRenda">+ Adicionar entrada</button>
+      <form id="formRenda" autocomplete="off" hidden>
         <input name="nome" placeholder="Descrição (ex.: Salário, VA)">
         <div class="grid2">
           <input name="valor" placeholder="Valor (ex.: 1940)" inputmode="decimal">
@@ -153,7 +156,7 @@
         </div>
         <p class="erro"></p>
         <div class="acoes">
-          <button type="button" data-cancel hidden>Cancelar</button>
+          <button type="button" data-cancel>Cancelar</button>
           <button type="button" data-del hidden>Excluir</button>
           <button class="primario" type="submit" data-ok>Adicionar entrada</button>
         </div>
@@ -175,12 +178,13 @@
     <section>
       <h2><span>Gastos fixos</span><span id="pFixosTotal" style="font-weight:500"></span></h2>
       <div id="pListaFixos"></div>
-      <form id="formFixo" autocomplete="off">
+      <button type="button" class="add" data-add="formFixo">+ Adicionar fixo</button>
+      <form id="formFixo" autocomplete="off" hidden>
         <input name="nome" placeholder="Ex.: academia, celular, faculdade">
         <input name="valor" placeholder="Valor (ex.: 89,90)" inputmode="decimal">
         <p class="erro"></p>
         <div class="acoes">
-          <button type="button" data-cancel hidden>Cancelar</button>
+          <button type="button" data-cancel>Cancelar</button>
           <button type="button" data-del hidden>Excluir</button>
           <button class="primario" type="submit" data-ok>Adicionar fixo</button>
         </div>
@@ -191,7 +195,8 @@
       <h2><span>Gastos pessoais</span><span id="pGastosTotal" style="font-weight:500"></span></h2>
       <div class="chips" id="pCartoes" style="margin:0 0 4px"></div>
       <div id="pListaGastos"></div>
-      <form id="formGasto" autocomplete="off">
+      <button type="button" class="add" data-add="formGasto">+ Adicionar gasto</button>
+      <form id="formGasto" autocomplete="off" hidden>
         <input name="nome" placeholder="O que foi (ex.: roupa, lanche)">
         <div class="grid2">
           <input name="valor" placeholder="Valor" inputmode="decimal">
@@ -200,7 +205,7 @@
         <input name="data" type="date" aria-label="Data">
         <p class="erro"></p>
         <div class="acoes">
-          <button type="button" data-cancel hidden>Cancelar</button>
+          <button type="button" data-cancel>Cancelar</button>
           <button type="button" data-del hidden>Excluir</button>
           <button class="primario" type="submit" data-ok>Adicionar gasto</button>
         </div>
@@ -211,7 +216,7 @@
   <p class="status"><button class="icone" id="btnSair" hidden>Sair</button></p>
 </main>
 
-<script src="config.js"></script>
+<script src="config.js?v=2"></script>
 <script type="module">
 const C = window.APP_CONFIG || {};
 const P = { a: (C.pessoas && C.pessoas.a) || "Eu", b: (C.pessoas && C.pessoas.b) || "Minha esposa" };
@@ -515,11 +520,20 @@ function renderPessoa(r, k) {
 function criarForm({ id, textoAdd, campos, lista, novo, padrao }) {
   const f = $(id), erro = f.querySelector(".erro"), ok = f.querySelector("[data-ok]");
   const cancel = f.querySelector("[data-cancel]"), del = f.querySelector("[data-del]");
+  const addBtn = document.querySelector(`[data-add="${id}"]`);
   let editId = null;
   const sair = () => {
-    editId = null; f.reset(); erro.textContent = ""; ok.textContent = textoAdd; cancel.hidden = del.hidden = true;
+    editId = null; f.reset(); erro.textContent = ""; ok.textContent = textoAdd; del.hidden = true;
+    f.hidden = true; addBtn.hidden = false;
     if (padrao) padrao(f);
   };
+  const abrir = () => {
+    Object.values(forms).forEach(o => { if (o.form !== f) o.sair(); });
+    f.hidden = false; addBtn.hidden = true;
+    f.scrollIntoView({ behavior: "smooth", block: "center" });
+    f.nome.focus({ preventScroll: true });
+  };
+  addBtn.onclick = abrir;
   f.addEventListener("submit", e => {
     e.preventDefault();
     const vals = { nome: f.nome.value.trim(), valor: parseValor(f.valor.value) };
@@ -540,15 +554,17 @@ function criarForm({ id, textoAdd, campos, lista, novo, padrao }) {
   };
   sair();
   return {
+    form: f,
     sair,
     editar(item) {
+      Object.values(forms).forEach(o => { if (o.form !== f) o.sair(); });
       if (!item.id) item.id = uid();
       editId = item.id;
       f.nome.value = item.nome;
       f.valor.value = String(item.valor).replace(".", ",");
       for (const c of campos) if (item[c] != null) f[c].value = item[c];
-      erro.textContent = ""; ok.textContent = "Salvar"; cancel.hidden = del.hidden = false;
-      f.scrollIntoView({ behavior: "smooth", block: "center" });
+      erro.textContent = ""; ok.textContent = "Salvar"; del.hidden = false;
+      abrir();
     }
   };
 }
