@@ -15,7 +15,14 @@ window.APP_CONFIG = {
 
   // Cole aqui a configuração do seu projeto Firebase (veja o README).
   // Enquanto ficar null, o site funciona em "modo local": salva só no aparelho em uso.
-  firebase: null
+  firebase: {
+    apiKey: "AIzaSyBLZd7JXw8YFj9B_pUkEz0-Ph6iBnC49AQ",
+    authDomain: "financas-casal-a2aa2.firebaseapp.com",
+    projectId: "financas-casal-a2aa2",
+    storageBucket: "financas-casal-a2aa2.firebasestorage.app",
+    messagingSenderId: "9355467302",
+    appId: "1:9355467302:web:038204c91e953c4bd7e4e7"
+  }
   // Exemplo:
   // firebase: {
   //   apiKey: "AIza...",
