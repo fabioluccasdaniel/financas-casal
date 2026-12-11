@@ -428,8 +428,9 @@ function renderCasal(r) {
 
   $("metricas").replaceChildren(...["a", "b"].map(k => metric(COR[k], P[k],
     el("div", { class: "s", text: "Recebe " + brl.format(r.renda[k]) }),
+    el("div", { class: "s", style: "margin-top:6px", text: "Paga nas contas do casal" }),
     el("div", { class: "v", text: brl.format(r.paga[k]) }),
-    el("div", { class: "s", text: "no casal · sobra " + brl.format(r.sobra[k]) })
+    el("div", { class: "s", text: "Sobra " + brl.format(r.sobra[k]) })
   )));
 
   const aj = $("ajuste"); aj.replaceChildren();
