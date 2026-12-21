@@ -15,7 +15,7 @@ Com o Firebase configurado, os dois veem as mesmas informações em tempo real, 
 - Toque no nome de uma conta ou entrada para editar ou excluir.
 - Marque a caixa quando a conta for paga.
 - Na conta, **Dividido (proporcional)** reparte o valor pela renda de cada um.
-- As abas com o nome de cada um guardam os **gastos fixos** e os **gastos pessoais** por cartão, e mostram quanto fica livre no fim do mês. Os dois conseguem ver a aba do outro.
+- As abas com o nome de cada um guardam os **gastos fixos** e os **cartões** de cada um, e mostram quanto fica livre no fim do mês. Toque num cartão para ver e adicionar os lançamentos dele. Dá para cadastrar cartões novos com limite opcional. Os dois conseguem ver a aba do outro.
 - Os nomes e os cartões de cada um ficam em `config.js`. Ao copiar um mês, os gastos fixos são copiados e os gastos pessoais começam zerados.
 
 ## 1. Publicar no GitHub Pages

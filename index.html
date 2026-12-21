@@ -54,6 +54,8 @@
   .linha { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
   .linha:last-child { border-bottom: none; }
   .linha .nome { flex: 1; min-width: 0; cursor: pointer; }
+  .linha.clicavel { cursor: pointer; }
+  .linha .seta { color: var(--muted); font-size: 18px; }
   .linha .nome small { display: block; color: var(--muted); font-size: 12px; }
   .linha .valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .linha.pago .nome, .linha.pago .valor { color: var(--muted); text-decoration: line-through; }
@@ -191,25 +193,42 @@
       </form>
     </section>
 
-    <section>
-      <h2><span>Gastos pessoais</span><span id="pGastosTotal" style="font-weight:500"></span></h2>
-      <div class="chips" id="pCartoes" style="margin:0 0 4px"></div>
-      <div id="pListaGastos"></div>
-      <button type="button" class="add" data-add="formGasto">+ Adicionar gasto</button>
-      <form id="formGasto" autocomplete="off" hidden>
-        <input name="nome" placeholder="O que foi (ex.: roupa, lanche)">
-        <div class="grid2">
-          <input name="valor" placeholder="Valor" inputmode="decimal">
-          <select name="cartao" id="selCartao"></select>
-        </div>
-        <input name="data" type="date" aria-label="Data">
+    <section id="secCartoes">
+      <h2><span>Cartões e gastos pessoais</span><span id="pGastosTotal" style="font-weight:500"></span></h2>
+      <div id="pListaCartoes"></div>
+      <button type="button" class="add" data-add="formCartao">+ Adicionar cartão</button>
+      <form id="formCartao" autocomplete="off" hidden>
+        <input name="nome" placeholder="Nome do cartão (ex.: Nubank)">
+        <input name="valor" placeholder="Limite (opcional)" inputmode="decimal">
         <p class="erro"></p>
         <div class="acoes">
           <button type="button" data-cancel>Cancelar</button>
           <button type="button" data-del hidden>Excluir</button>
-          <button class="primario" type="submit" data-ok>Adicionar gasto</button>
+          <button class="primario" type="submit" data-ok>Adicionar cartão</button>
         </div>
       </form>
+    </section>
+
+    <section id="secCartao" hidden>
+      <button type="button" class="icone" id="voltarCartao" style="margin:-4px 0 8px -8px">‹ Cartões</button>
+      <h2><span id="cartaoNome"></span><span id="cartaoTotal" style="font-weight:500"></span></h2>
+      <div id="cartaoLimite"></div>
+      <div id="pListaGastos"></div>
+      <button type="button" class="add" data-add="formGasto">+ Adicionar lançamento</button>
+      <form id="formGasto" autocomplete="off" hidden>
+        <input name="nome" placeholder="O que foi (ex.: roupa, lanche)">
+        <div class="grid2">
+          <input name="valor" placeholder="Valor" inputmode="decimal">
+          <input name="data" type="date" aria-label="Data">
+        </div>
+        <p class="erro"></p>
+        <div class="acoes">
+          <button type="button" data-cancel>Cancelar</button>
+          <button type="button" data-del hidden>Excluir</button>
+          <button class="primario" type="submit" data-ok>Adicionar lançamento</button>
+        </div>
+      </form>
+      <button type="button" class="icone" id="editarCartao" style="width:100%;margin-top:12px;color:var(--muted);font-size:14px">Editar ou excluir este cartão</button>
     </section>
   </div>
 
@@ -287,7 +306,15 @@ const PLANO = {
 
 function normalizar(d) {
   const p = (d && d.pessoal) || {};
-  const pess = k => ({ fixos: (p[k] && p[k].fixos) || [], gastos: (p[k] && p[k].gastos) || [] });
+  const pess = k => {
+    const fixos = (p[k] && p[k].fixos) || [], gastos = (p[k] && p[k].gastos) || [];
+    let cartoes = p[k] && p[k].cartoes;
+    if (!cartoes) cartoes = CARTOES[k].map(n => ({ id: "c-" + n, nome: n, valor: 0 }));
+    gastos.forEach(g => {
+      if (g.cartao && !cartoes.some(c => c.nome === g.cartao)) cartoes.push({ id: "c-" + g.cartao, nome: g.cartao, valor: 0 });
+    });
+    return { fixos, gastos, cartoes };
+  };
   return { rendas: (d && d.rendas) || [], contas: (d && d.contas) || [], pessoal: { a: pess("a"), b: pess("b") } };
 }
 
@@ -346,6 +373,7 @@ async function criarStore() {
 let store, mes = chaveMes(), state, pararOuvir = null;
 let aba = (() => { try { return localStorage.getItem("fc:aba") || "casal"; } catch { return "casal"; } })();
 const forms = {};
+let cartaoAberto = null;
 
 function salvar() {
   render();
@@ -358,6 +386,7 @@ function abrirMes() {
   $("mesLabel").textContent = nomeMes(mes);
   if (pararOuvir) pararOuvir();
   state = undefined;
+  cartaoAberto = null;
   Object.values(forms).forEach(f => f.sair());
   $("vazioTxt").textContent = "Como vocês querem começar?";
   render();
@@ -373,6 +402,7 @@ function abrirMes() {
 function trocarAba(nova) {
   aba = nova;
   try { localStorage.setItem("fc:aba", aba); } catch {}
+  cartaoAberto = null;
   Object.values(forms).forEach(f => f.sair());
   render();
   scrollTo(0, 0);
@@ -489,32 +519,57 @@ function renderPessoa(r, k) {
   if (!ps.fixos.length) lf.append(linhaVazia("Nenhum gasto fixo ainda."));
 
   $("pGastosTotal").textContent = brl.format(pr.gastos);
-  const cartoes = [...CARTOES[k]];
-  ps.gastos.forEach(g => { if (!cartoes.includes(g.cartao)) cartoes.push(g.cartao); });
-  $("pCartoes").replaceChildren(...cartoes.map(c => {
-    const t = soma(ps.gastos.filter(g => g.cartao === c));
-    return t ? el("span", { text: `${c}: ${brl.format(t)}` }) : null;
-  }).filter(Boolean));
+  const cartao = cartaoAberto && ps.cartoes.find(c => c.id === cartaoAberto);
+  if (cartaoAberto && !cartao) cartaoAberto = null;
+  $("secCartoes").hidden = !!cartao;
+  $("secCartao").hidden = !cartao;
 
-  const sel = $("selCartao"), atual = sel.value;
-  sel.replaceChildren(...cartoes.map(c => el("option", { value: c, text: c })));
-  if (cartoes.includes(atual)) sel.value = atual;
-
-  const lg = $("pListaGastos"); lg.replaceChildren();
-  for (const c of cartoes) {
-    const itens = ps.gastos.filter(g => g.cartao === c).sort((x, y) => (y.data || "").localeCompare(x.data || ""));
-    if (!itens.length) continue;
-    lg.append(el("h3", {}, el("span", { text: c }), el("span", { text: brl.format(soma(itens)) })));
-    itens.forEach(g => lg.append(el("div", { class: "linha" },
-      el("div", { class: "nome", onclick: () => forms.gasto.editar(g) }, g.nome, el("small", { text: dataCurta(g.data) })),
-      el("div", { class: "valor", text: brl.format(g.valor) })
-    )));
+  if (!cartao) {
+    const lc = $("pListaCartoes"); lc.replaceChildren();
+    ps.cartoes.forEach(c => {
+      const itens = ps.gastos.filter(g => g.cartao === c.nome);
+      const det = itens.length + (itens.length === 1 ? " lançamento" : " lançamentos")
+        + (c.valor ? " · limite " + brl.format(c.valor) : "");
+      lc.append(el("div", { class: "linha clicavel", onclick: () => abrirCartao(c.id) },
+        el("i", { class: "sq", style: `background:${COR[k]}` }),
+        el("div", { class: "nome" }, c.nome, el("small", { text: det })),
+        el("div", { class: "valor", text: brl.format(soma(itens)) }),
+        el("span", { class: "seta", text: "›" })
+      ));
+    });
+    if (!ps.cartoes.length) lc.append(linhaVazia("Nenhum cartão ainda."));
+    return;
   }
-  if (!ps.gastos.length) lg.append(linhaVazia("Nenhum gasto pessoal ainda."));
+
+  const itens = ps.gastos.filter(g => g.cartao === cartao.nome).sort((x, y) => (y.data || "").localeCompare(x.data || ""));
+  const total = soma(itens);
+  $("cartaoNome").textContent = cartao.nome;
+  $("cartaoTotal").textContent = brl.format(total);
+  const lim = $("cartaoLimite"); lim.replaceChildren();
+  if (cartao.valor) {
+    const uso = total / cartao.valor;
+    lim.append(
+      el("div", { class: "muted", style: "font-size:13px", text: `${pct(Math.min(uso, 9.99))} do limite de ${brl.format(cartao.valor)} · disponível ${brl.format(cartao.valor - total)}` }),
+      el("div", { class: "progress" }, el("div", { style: `width:${Math.min(uso, 1) * 100}%;background:${uso > 0.9 ? "#d33" : COR[k]}` }))
+    );
+  }
+  const lg = $("pListaGastos"); lg.replaceChildren();
+  itens.forEach(g => lg.append(el("div", { class: "linha clicavel", onclick: () => forms.gasto.editar(g) },
+    el("div", { class: "nome" }, g.nome, el("small", { text: dataCurta(g.data) })),
+    el("div", { class: "valor", text: brl.format(g.valor) })
+  )));
+  if (!itens.length) lg.append(linhaVazia("Nenhum lançamento neste cartão ainda."));
+}
+
+function abrirCartao(id) {
+  Object.values(forms).forEach(f => f.sair());
+  cartaoAberto = id;
+  render();
+  $("secCartao").scrollIntoView({ block: "start" });
 }
 
 // ---------- Formulários ----------
-function criarForm({ id, textoAdd, campos, lista, novo, padrao }) {
+function criarForm({ id, textoAdd, campos, lista, novo, padrao, valorOpcional, validar, aoSalvar, aoExcluir }) {
   const f = $(id), erro = f.querySelector(".erro"), ok = f.querySelector("[data-ok]");
   const cancel = f.querySelector("[data-cancel]"), del = f.querySelector("[data-del]");
   const addBtn = document.querySelector(`[data-add="${id}"]`);
@@ -533,11 +588,14 @@ function criarForm({ id, textoAdd, campos, lista, novo, padrao }) {
   addBtn.onclick = abrir;
   f.addEventListener("submit", e => {
     e.preventDefault();
-    const vals = { nome: f.nome.value.trim(), valor: parseValor(f.valor.value) };
+    const vals = { nome: f.nome.value.trim(), valor: valorOpcional && !f.valor.value.trim() ? 0 : parseValor(f.valor.value) };
     for (const c of campos) vals[c] = f[c].value;
     if (!vals.nome) { erro.textContent = "Escreva um nome."; return; }
     if (isNaN(vals.valor)) { erro.textContent = "Digite um valor válido, ex.: 120,50"; return; }
     const arr = lista(), atual = editId && arr.find(x => x.id === editId);
+    const problema = validar && validar(vals, arr, atual);
+    if (problema) { erro.textContent = problema; return; }
+    if (atual && aoSalvar) aoSalvar(atual, vals);
     if (atual) Object.assign(atual, vals);
     else arr.push({ id: uid(), ...novo(vals) });
     sair(); salvar();
@@ -546,6 +604,7 @@ function criarForm({ id, textoAdd, campos, lista, novo, padrao }) {
   cancel.onclick = sair;
   del.onclick = () => {
     const arr = lista(), i = arr.findIndex(x => x.id === editId);
+    if (i >= 0 && aoExcluir && aoExcluir(arr[i]) === false) return;
     if (i >= 0) arr.splice(i, 1);
     sair(); salvar();
   };
@@ -558,7 +617,7 @@ function criarForm({ id, textoAdd, campos, lista, novo, padrao }) {
       if (!item.id) item.id = uid();
       editId = item.id;
       f.nome.value = item.nome;
-      f.valor.value = String(item.valor).replace(".", ",");
+      f.valor.value = valorOpcional && !item.valor ? "" : String(item.valor).replace(".", ",");
       for (const c of campos) if (item[c] != null) f[c].value = item[c];
       erro.textContent = ""; ok.textContent = "Salvar"; del.hidden = false;
       abrir();
@@ -578,8 +637,8 @@ function iniciarMes(d) {
     rendas: limpa(n.rendas),
     contas: limpa(n.contas, true),
     pessoal: {
-      a: { fixos: limpa(n.pessoal.a.fixos, true), gastos: [] },
-      b: { fixos: limpa(n.pessoal.b.fixos, true), gastos: [] }
+      a: { fixos: limpa(n.pessoal.a.fixos, true), gastos: [], cartoes: n.pessoal.a.cartoes.map(c => ({ ...c })) },
+      b: { fixos: limpa(n.pessoal.b.fixos, true), gastos: [], cartoes: n.pessoal.b.cartoes.map(c => ({ ...c })) }
     }
   };
   salvar();
@@ -598,10 +657,26 @@ async function main() {
     lista: () => state.rendas, novo: v => v });
   forms.fixo = criarForm({ id: "formFixo", textoAdd: "Adicionar fixo", campos: [],
     lista: () => state.pessoal[aba].fixos, novo: v => ({ ...v, pago: false }) });
-  forms.gasto = criarForm({ id: "formGasto", textoAdd: "Adicionar gasto", campos: ["cartao", "data"],
-    lista: () => state.pessoal[aba].gastos, novo: v => ({ ...v, data: v.data || hoje() }),
+  forms.cartao = criarForm({ id: "formCartao", textoAdd: "Adicionar cartão", campos: [], valorOpcional: true,
+    lista: () => state.pessoal[aba].cartoes, novo: v => v,
+    validar: (v, arr, atual) => arr.some(c => c !== atual && c.nome.toLowerCase() === v.nome.toLowerCase()) ? "Já existe um cartão com esse nome." : "",
+    aoSalvar: (c, v) => { state.pessoal[aba].gastos.forEach(g => { if (g.cartao === c.nome) g.cartao = v.nome; }); },
+    aoExcluir: c => {
+      const ps = state.pessoal[aba], n = ps.gastos.filter(g => g.cartao === c.nome).length;
+      if (n && !confirm(`Excluir o cartão ${c.nome} e os ${n} lançamentos dele neste mês?`)) return false;
+      ps.gastos = ps.gastos.filter(g => g.cartao !== c.nome);
+    } });
+  forms.gasto = criarForm({ id: "formGasto", textoAdd: "Adicionar lançamento", campos: ["data"],
+    lista: () => state.pessoal[aba].gastos,
+    novo: v => ({ ...v, cartao: state.pessoal[aba].cartoes.find(c => c.id === cartaoAberto).nome, data: v.data || hoje() }),
     padrao: f => { f.data.value = mes === chaveMes() ? hoje() : mes + "-01"; } });
 
+  $("voltarCartao").onclick = () => { forms.gasto.sair(); cartaoAberto = null; render(); };
+  $("editarCartao").onclick = () => {
+    const c = state.pessoal[aba].cartoes.find(x => x.id === cartaoAberto);
+    forms.gasto.sair(); cartaoAberto = null; render();
+    if (c) forms.cartao.editar(c);
+  };
   $("mesAnt").onclick = () => { mes = somaMes(mes, -1); abrirMes(); };
   $("mesProx").onclick = () => { mes = somaMes(mes, 1); abrirMes(); };
   $("btnPlano").onclick = () => iniciarMes(PLANO);
